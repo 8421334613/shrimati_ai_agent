@@ -45,7 +45,7 @@ def load_memory() -> dict:
                 return data
             return _empty_memory()
         except Exception as e:
-            print(f"[Memory] ⚠️ Load error: {e}")
+            print(f"[Memory] [Warning] Load error: {e}")
             return _empty_memory()
 
 
@@ -72,7 +72,7 @@ def _trim_to_limit(memory: dict) -> dict:
         if len(json.dumps(memory, ensure_ascii=False)) <= MEMORY_MAX_CHARS:
             break
         del memory[cat][key]
-        print(f"[Memory] 🗑️  Trimmed {cat}/{key} (limit: {MEMORY_MAX_CHARS} chars)")
+        print(f"[Memory] [Trimmed] {cat}/{key} (limit: {MEMORY_MAX_CHARS} chars)")
 
     return memory
 
@@ -133,7 +133,7 @@ def update_memory(memory_update: dict) -> dict:
     memory = load_memory()
     if _recursive_update(memory, memory_update):
         save_memory(memory)
-        print(f"[Memory] 💾 Saved: {list(memory_update.keys())}")
+        print(f"[Memory] [Saved] {list(memory_update.keys())}")
     return memory
 
 
@@ -159,7 +159,7 @@ def should_extract_memory(user_text: str, kanix_text: str, api_key: str = "") ->
         return "YES" in result.upper()
 
     except Exception as e:
-        print(f"[Memory] ⚠️ Stage1 check failed: {e}")
+        print(f"[Memory] [Warning] Stage1 check failed: {e}")
         return False
 
 
@@ -214,7 +214,7 @@ def extract_memory(user_text: str, kanix_text: str, api_key: str = "") -> dict:
         return {}
     except Exception as e:
         if "429" not in str(e):
-            print(f"[Memory] ⚠️ Extract failed: {e}")
+            print(f"[Memory] [Warning] Extract failed: {e}")
         return {}
 
 

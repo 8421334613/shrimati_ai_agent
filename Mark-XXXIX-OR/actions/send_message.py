@@ -4,6 +4,16 @@
 # hardcoded tab/click sequences — works on any screen resolution.
 
 import time
+import sys
+import io
+
+if hasattr(sys.stdout, "reconfigure"):
+    try: sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    except Exception: pass
+if hasattr(sys.stderr, "reconfigure"):
+    try: sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+    except Exception: pass
+
 import pyautogui
 from pathlib import Path
 
@@ -167,6 +177,37 @@ def _send_generic(platform: str, receiver: str, message: str) -> str:
     except Exception as e:
         return f"{platform} error: {e}"
 
+def _reply_whatsapp(receiver: str, message: str) -> str:
+    """
+    Replies to a WhatsApp chat.
+    If receiver is specified, searches and opens contact chat then sends reply.
+    If receiver is empty, sends reply directly to the currently open chat.
+    """
+    try:
+        if not _open_app("WhatsApp"):
+            return "Could not open WhatsApp."
+
+        time.sleep(1.2)
+        if receiver:
+            pyautogui.hotkey("ctrl", "f")
+            time.sleep(0.4)
+            pyautogui.hotkey("ctrl", "a")
+            pyautogui.write(receiver, interval=0.04)
+            time.sleep(0.8)
+            pyautogui.press("enter")
+            time.sleep(0.6)
+
+        pyautogui.write(message, interval=0.03)
+        time.sleep(0.2)
+        pyautogui.press("enter")
+
+        target = receiver if receiver else "current active chat"
+        return f"Replied to {target} on WhatsApp."
+
+    except Exception as e:
+        return f"WhatsApp reply error: {e}"
+
+
 def send_message(
     parameters: dict,
     response=None,
@@ -177,27 +218,32 @@ def send_message(
     Called from main.py.
 
     parameters:
-        receiver     : Contact name to send to
+        receiver     : Contact name to send/reply to
         message_text : The message content
         platform     : whatsapp | instagram | telegram | <any app name>
                        Default: whatsapp
+        action       : send | reply (default: send)
     """
     params       = parameters or {}
     receiver     = params.get("receiver", "").strip()
     message_text = params.get("message_text", "").strip()
     platform     = params.get("platform", "whatsapp").strip().lower()
+    action       = params.get("action", "send").strip().lower()
 
-    if not receiver:
-        return "Please specify who to send the message to, sir."
     if not message_text:
-        return "Please specify what message to send, sir."
+        return "Please specify what message to send or reply, sir."
+    if action == "send" and not receiver:
+        return "Please specify who to send the message to, sir."
 
-    print(f"[SendMessage] 📨 {platform} → {receiver}: {message_text[:40]}")
+    print(f"[SendMessage] 📨 {action.upper()} via {platform} → '{receiver}': {message_text[:40]}")
     if player:
-        player.write_log(f"[msg] Sending to {receiver} via {platform}...")
+        player.write_log(f"[msg] {action.capitalize()}ing to {receiver or 'chat'} via {platform}...")
 
     if "whatsapp" in platform or "wp" in platform or "wapp" in platform:
-        result = _send_whatsapp(receiver, message_text)
+        if action == "reply":
+            result = _reply_whatsapp(receiver, message_text)
+        else:
+            result = _send_whatsapp(receiver, message_text)
 
     elif "instagram" in platform or "ig" in platform or "insta" in platform:
         result = _send_instagram(receiver, message_text)
@@ -212,4 +258,4 @@ def send_message(
     if player:
         player.write_log(f"[msg] {result}")
 
-    return result
+    return result

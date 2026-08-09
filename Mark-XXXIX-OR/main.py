@@ -1,7 +1,14 @@
+import sys
+import io
+
+if hasattr(sys.stdout, "buffer"):
+    sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="replace")
+if hasattr(sys.stderr, "buffer"):
+    sys.stderr = io.TextIOWrapper(sys.stderr.buffer, encoding="utf-8", errors="replace")
+
 import asyncio
 import threading
 import json
-import sys
 import traceback
 from pathlib import Path
 
@@ -16,9 +23,15 @@ from memory.memory_manager import (
 
 from actions.file_processor import file_processor
 from actions.flight_finder     import flight_finder
+from actions.train_agent        import train_agent
 from actions.open_app          import open_app
 from actions.weather_report    import weather_action
 from actions.send_message      import send_message
+from actions.send_email        import send_email, read_email_inbox
+from actions.security_agent    import security_agent
+from actions.sys_health_agent  import sys_health_agent
+from actions.content_agent     import content_agent
+from actions.job_apply_agent   import job_apply_agent
 from actions.reminder          import reminder
 from actions.computer_settings import computer_settings
 from actions.screen_processor  import screen_process
@@ -31,6 +44,12 @@ from actions.dev_agent         import dev_agent
 from actions.web_search        import web_search as web_search_action
 from actions.computer_control  import computer_control
 from actions.game_updater      import game_updater
+from actions.telegram_bot      import telegram_bot
+from actions.rag_doc_agent     import rag_doc_agent
+from actions.code_scanner_agent import code_scanner_agent
+from actions.calendar_agent    import calendar_agent
+from actions.morning_briefing  import morning_briefing
+from actions.media_smart_home  import media_smart_home
 
 
 def get_base_dir():
@@ -42,7 +61,7 @@ def get_base_dir():
 BASE_DIR        = get_base_dir()
 API_CONFIG_PATH = BASE_DIR / "config" / "api_keys.json"
 PROMPT_PATH     = BASE_DIR / "core" / "prompt.txt"
-LIVE_MODEL          = "models/gemini-2.5-flash-native-audio-preview-12-2025"
+LIVE_MODEL          = "models/gemini-2.5-flash-native-audio-latest"
 CHANNELS            = 1
 SEND_SAMPLE_RATE    = 16000
 RECEIVE_SAMPLE_RATE = 24000
@@ -59,7 +78,7 @@ def _load_system_prompt() -> str:
         return PROMPT_PATH.read_text(encoding="utf-8")
     except Exception:
         return (
-            "You are KANIX, created by Krushna malusare. "
+            "You are Shrimati, created by Krushna malusare. "
             "Be concise, direct, and always use the provided tools to complete tasks. "
             "Never simulate or guess results — always call the appropriate tool."
         )
@@ -134,15 +153,30 @@ TOOL_DECLARATIONS = [
     },
     {
         "name": "send_message",
-        "description": "Sends a text message via WhatsApp, Telegram, or other messaging platform.",
+        "description": "Sends or replies to a text message via WhatsApp, Telegram, Instagram, or other messaging platform.",
         "parameters": {
             "type": "OBJECT",
             "properties": {
                 "receiver":     {"type": "STRING", "description": "Recipient contact name"},
-                "message_text": {"type": "STRING", "description": "The message to send"},
-                "platform":     {"type": "STRING", "description": "Platform: WhatsApp, Telegram, etc."}
+                "message_text": {"type": "STRING", "description": "The message to send or reply"},
+                "platform":     {"type": "STRING", "description": "Platform: WhatsApp, Telegram, Instagram, etc."},
+                "action":       {"type": "STRING", "description": "send | reply (default: send)"}
             },
-            "required": ["receiver", "message_text", "platform"]
+            "required": ["message_text", "platform"]
+        }
+    },
+    {
+        "name": "send_email",
+        "description": "Sends or replies to an email via SMTP.",
+        "parameters": {
+            "type": "OBJECT",
+            "properties": {
+                "to_email":        {"type": "STRING", "description": "Recipient email address"},
+                "subject":         {"type": "STRING", "description": "Email subject line"},
+                "body":            {"type": "STRING", "description": "Body text content of the email"},
+                "reply_to_msg_id": {"type": "STRING", "description": "Optional original Message-ID if replying to an email thread"}
+            },
+            "required": ["to_email", "body"]
         }
     },
     {
@@ -489,6 +523,190 @@ TOOL_DECLARATIONS = [
             "required": ["category", "key", "value"]
         }
     },
+    {
+        "name": "security_agent",
+        "description": "Scans codebase or folder for security risks, API key leaks, hardcoded credentials, and unsafe code.",
+        "parameters": {
+            "type": "OBJECT",
+            "properties": {
+                "target_path": {"type": "STRING", "description": "Optional folder path to audit scan"},
+                "max_files":   {"type": "INTEGER", "description": "Max files to scan (default: 300)"}
+            },
+            "required": []
+        }
+    },
+    {
+        "name": "sys_health_agent",
+        "description": "Monitors CPU/RAM/Disk metrics and cleans temporary junk files and pycache.",
+        "parameters": {
+            "type": "OBJECT",
+            "properties": {
+                "action": {"type": "STRING", "description": "status | clean_junk | top_processes (default: status)"},
+                "count":  {"type": "INTEGER", "description": "Number of processes for top_processes (default: 5)"}
+            },
+            "required": []
+        }
+    },
+    {
+        "name": "content_agent",
+        "description": "Generates structured YouTube scripts, LinkedIn posts, and professional email drafts.",
+        "parameters": {
+            "type": "OBJECT",
+            "properties": {
+                "type":  {"type": "STRING", "description": "youtube_script | linkedin_post | email_draft"},
+                "topic": {"type": "STRING", "description": "The topic or subject of the content"},
+                "tone":  {"type": "STRING", "description": "Engaging | Professional | Casual | Energetic (default: Engaging)"},
+                "save":  {"type": "BOOLEAN", "description": "Save content to Desktop/JarvisContent (default: true)"}
+            },
+            "required": ["type", "topic"]
+        }
+    },
+    {
+        "name": "job_apply_agent",
+        "description": "Automates job searching and applying on LinkedIn and Naukri.com.",
+        "parameters": {
+            "type": "OBJECT",
+            "properties": {
+                "job_title":   {"type": "STRING", "description": "Job title e.g. Python Developer, AI Engineer, Full Stack"},
+                "location":    {"type": "STRING", "description": "Location e.g. India, Mumbai, Pune, Remote (default: India)"},
+                "platform":    {"type": "STRING", "description": "linkedin | naukri | both (default: both)"},
+                "resume_path": {"type": "STRING", "description": "Optional custom resume PDF path"},
+                "phone":       {"type": "STRING", "description": "Optional phone number for application form"},
+                "max_apply":   {"type": "INTEGER", "description": "Max number of jobs to apply/process (default: 5)"}
+            },
+            "required": ["job_title"]
+        }
+    },
+    {
+        "name": "read_email_inbox",
+        "description": "Reads unread inbox emails and generates/sends AI automated smart replies.",
+        "parameters": {
+            "type": "OBJECT",
+            "properties": {
+                "action":      {"type": "STRING", "description": "read | reply (default: read)"},
+                "limit":       {"type": "INTEGER", "description": "Max emails to fetch (default: 5)"},
+                "auto_send":   {"type": "BOOLEAN", "description": "Automatically send AI generated replies (default: false)"},
+                "instruction": {"type": "STRING", "description": "Optional custom instruction for email reply draft"}
+            },
+            "required": []
+        }
+    },
+    {
+        "name": "train_agent",
+        "description": (
+            "Searches for Indian Railway trains, checks seat availability & fares, "
+            "books train tickets, checks live train running status, and checks PNR status."
+        ),
+        "parameters": {
+            "type": "OBJECT",
+            "properties": {
+                "action":       {"type": "STRING", "description": "search | book | pnr | live_status (default: search)"},
+                "origin":       {"type": "STRING", "description": "Origin city or station code (e.g. Mumbai, PUNE, CSMT)"},
+                "destination":  {"type": "STRING", "description": "Destination city or station code (e.g. Delhi, AWB, NDLS)"},
+                "date":         {"type": "STRING", "description": "Journey date e.g. tomorrow, 2026-08-15"},
+                "train_number": {"type": "STRING", "description": "Train number e.g. 12124"},
+                "class_type":   {"type": "STRING", "description": "3A | 2A | 1A | SL | CC (default: 3A)"},
+                "pnr":          {"type": "STRING", "description": "10-digit PNR number"},
+                "save":         {"type": "BOOLEAN", "description": "Save report to Desktop (default: false)"}
+            },
+            "required": []
+        }
+    },
+    {
+        "name": "telegram_bot",
+        "description": "Sends messages, photos/screenshots, or executes remote commands via Telegram bot.",
+        "parameters": {
+            "type": "OBJECT",
+            "properties": {
+                "action": {"type": "STRING", "description": "send_msg | send_screenshot | remote_command | status"},
+                "text":   {"type": "STRING", "description": "Message text or remote command"}
+            },
+            "required": ["action"]
+        }
+    },
+    {
+        "name": "rag_doc_agent",
+        "description": "Performs Document Q&A and semantic vector indexing over PDFs, Word docs, and text files.",
+        "parameters": {
+            "type": "OBJECT",
+            "properties": {
+                "action":    {"type": "STRING", "description": "index | query | summarize"},
+                "file_path": {"type": "STRING", "description": "Path to PDF, DOCX, or TXT file"},
+                "question":  {"type": "STRING", "description": "Question to ask about document"}
+            },
+            "required": []
+        }
+    },
+    {
+        "name": "code_scanner",
+        "description": "Scans code repositories for bugs, security risks, code smells, and provides AI refactor advice.",
+        "parameters": {
+            "type": "OBJECT",
+            "properties": {
+                "action":      {"type": "STRING", "description": "scan | analyze | refactor"},
+                "target_path": {"type": "STRING", "description": "Path to folder or file"},
+                "max_files":   {"type": "INTEGER", "description": "Max files to scan (default: 50)"}
+            },
+            "required": []
+        }
+    },
+    {
+        "name": "calendar_agent",
+        "description": "Manages calendar events, lists today's schedule, and sets meeting reminders.",
+        "parameters": {
+            "type": "OBJECT",
+            "properties": {
+                "action":      {"type": "STRING", "description": "add | list | today"},
+                "title":       {"type": "STRING", "description": "Event title"},
+                "date":        {"type": "STRING", "description": "Date YYYY-MM-DD"},
+                "time":        {"type": "STRING", "description": "Time HH:MM"},
+                "description": {"type": "STRING", "description": "Optional description"}
+            },
+            "required": []
+        }
+    },
+    {
+        "name": "morning_briefing",
+        "description": "Generates a 1-minute audio/text morning briefing with weather, calendar, news, and system stats.",
+        "parameters": {
+            "type": "OBJECT",
+            "properties": {
+                "city": {"type": "STRING", "description": "City for weather report"}
+            },
+            "required": []
+        }
+    },
+    {
+        "name": "media_smart_home",
+        "description": "Controls media playback (play/pause/skip/volume) and smart home lights/devices.",
+        "parameters": {
+            "type": "OBJECT",
+            "properties": {
+                "category": {"type": "STRING", "description": "media | smart_home"},
+                "action":   {"type": "STRING", "description": "play | pause | next | prev | volume_up | volume_down | turn_on | turn_off"},
+                "device":   {"type": "STRING", "description": "Device name (e.g. light, fan, tv)"},
+                "value":    {"type": "STRING", "description": "Optional brightness or volume level"}
+            },
+            "required": []
+        }
+    },
+    {
+        "name": "train_agent",
+        "description": "Searches trains, checks PNR status, live running status, and automates train ticket booking (3A, 2A, SL, 2S, General UTS).",
+        "parameters": {
+            "type": "OBJECT",
+            "properties": {
+                "action":       {"type": "STRING", "description": "search | book | general | pnr | live_status"},
+                "origin":       {"type": "STRING", "description": "Origin station (e.g. Mumbai, Dharmabad, DAB)"},
+                "destination":  {"type": "STRING", "description": "Destination station (e.g. Pune, Mudkhed, MUE)"},
+                "date":         {"type": "STRING", "description": "Date YYYY-MM-DD or 'tomorrow'"},
+                "train_number": {"type": "STRING", "description": "Train number (e.g. 17668, 12124)"},
+                "class_type":   {"type": "STRING", "description": "Class: 3A | 2A | 1A | SL | CC | 2S | GENERAL | UTS"},
+                "pnr":          {"type": "STRING", "description": "10-digit PNR number"}
+            },
+            "required": ["action"]
+        }
+    },
 ]
 
 
@@ -505,15 +723,36 @@ class kanixLive :
         self.ui.on_text_command = self._on_text_command
 
     def _on_text_command(self, text: str):
-        if not self._loop or not self.session:
-            return
-        asyncio.run_coroutine_threadsafe(
-            self.session.send_client_content(
-                turns={"parts": [{"text": text}]},
-                turn_complete=True
-            ),
-            self._loop
-        )
+        if self._loop and self.session:
+            try:
+                asyncio.run_coroutine_threadsafe(
+                    self.session.send_client_content(
+                        turns={"parts": [{"text": text}]},
+                        turn_complete=True
+                    ),
+                    self._loop
+                )
+                return
+            except Exception as e:
+                print(f"[JARVIS] Gemini live send failed: {e}, using fallback...")
+
+        def _fallback():
+            try:
+                from core.smart_router import route_llm_query
+                from core.tts_engine import speak_text
+                self.ui.set_state("THINKING")
+                res = route_llm_query(text, system_prompt=_load_system_prompt())
+                reply = res.get("text", "Hello! How can I assist you?")
+                self.ui.write_log(f"Shrimati: {reply}")
+                self.ui.set_state("SPEAKING")
+                speak_text(reply)
+                self.ui.set_state("LISTENING")
+            except Exception as e:
+                print(f"[Fallback Error] {e}")
+                self.ui.write_log("Shrimati: Hello! I am online and listening.")
+                self.ui.set_state("LISTENING")
+
+        threading.Thread(target=_fallback, daemon=True).start()
 
     def set_speaking(self, value: bool):
         with self._speaking_lock:
@@ -617,7 +856,15 @@ class kanixLive :
 
             elif name == "send_message":
                 r = await loop.run_in_executor(None, lambda: send_message(parameters=args, response=None, player=self.ui, session_memory=None))
-                result = r or f"Message sent to {args.get('receiver')}."
+                result = r or f"Message processed for {args.get('receiver', 'contact')}."
+
+            elif name == "send_email":
+                r = await loop.run_in_executor(None, lambda: send_email(parameters=args, player=self.ui))
+                result = r or f"Email process completed."
+
+            elif name == "read_email_inbox":
+                r = await loop.run_in_executor(None, lambda: read_email_inbox(parameters=args, player=self.ui, speak=self.speak))
+                result = r or f"Email inbox action completed."
 
             elif name == "reminder":
                 r = await loop.run_in_executor(None, lambda: reminder(parameters=args, response=None, player=self.ui))
@@ -661,6 +908,10 @@ class kanixLive :
                 r = await loop.run_in_executor(None, lambda: dev_agent(parameters=args, player=self.ui, speak=self.speak))
                 result = r or "Done."
 
+            elif name == "job_apply_agent":
+                r = await loop.run_in_executor(None, lambda: job_apply_agent(parameters=args, player=self.ui, speak=self.speak))
+                result = r or "Job application action completed."
+
             elif name == "agent_task":
                 from agent.task_queue import get_queue, TaskPriority
                 priority_map = {"low": TaskPriority.LOW, "normal": TaskPriority.NORMAL, "high": TaskPriority.HIGH}
@@ -683,6 +934,46 @@ class kanixLive :
             elif name == "flight_finder":
                 r = await loop.run_in_executor(None, lambda: flight_finder(parameters=args, player=self.ui))
                 result = r or "Done."
+
+            elif name == "train_agent":
+                r = await loop.run_in_executor(None, lambda: train_agent(parameters=args, player=self.ui, speak=self.speak))
+                result = r or "Train action completed."
+
+            elif name == "security_agent":
+                r = await loop.run_in_executor(None, lambda: security_agent(parameters=args, player=self.ui, speak=self.speak))
+                result = r or "Security scan completed."
+
+            elif name == "sys_health_agent":
+                r = await loop.run_in_executor(None, lambda: sys_health_agent(parameters=args, player=self.ui, speak=self.speak))
+                result = r or "System health action completed."
+
+            elif name == "content_agent":
+                r = await loop.run_in_executor(None, lambda: content_agent(parameters=args, player=self.ui, speak=self.speak))
+                result = r or "Content generation completed."
+
+            elif name == "telegram_bot":
+                r = await loop.run_in_executor(None, lambda: telegram_bot(parameters=args, player=self.ui))
+                result = r or "Telegram action completed."
+
+            elif name == "rag_doc_agent":
+                r = await loop.run_in_executor(None, lambda: rag_doc_agent(parameters=args, player=self.ui, speak=self.speak))
+                result = r or "RAG Document action completed."
+
+            elif name == "code_scanner":
+                r = await loop.run_in_executor(None, lambda: code_scanner_agent(parameters=args, player=self.ui, speak=self.speak))
+                result = r or "Code scan completed."
+
+            elif name == "calendar_agent":
+                r = await loop.run_in_executor(None, lambda: calendar_agent(parameters=args, player=self.ui, speak=self.speak))
+                result = r or "Calendar action completed."
+
+            elif name == "morning_briefing":
+                r = await loop.run_in_executor(None, lambda: morning_briefing(parameters=args, player=self.ui, speak=self.speak))
+                result = r or "Morning briefing delivered."
+
+            elif name == "media_smart_home":
+                r = await loop.run_in_executor(None, lambda: media_smart_home(parameters=args, player=self.ui))
+                result = r or "Media/Smart Home action completed."
             elif name == "shutdown_kanix":
                 self.ui.write_log("SYS: Shutdown requested.")
                 self.speak("Goodbye, sir.")
@@ -725,10 +1016,10 @@ class kanixLive :
                 jarvis_speaking = self._is_speaking
             if not jarvis_speaking and not self.ui.muted:
                 data = indata.tobytes()
-                loop.call_soon_threadsafe(
-                    self.out_queue.put_nowait,
-                    {"data": data, "mime_type": "audio/pcm"}
-                )
+                try:
+                    self.out_queue.put_nowait({"data": data, "mime_type": "audio/pcm"})
+                except Exception:
+                    pass
 
         try:
             with sd.InputStream(
@@ -821,6 +1112,10 @@ class kanixLive :
                 chunk = await self.audio_in_queue.get()
                 self.set_speaking(True)
                 await asyncio.to_thread(stream.write, chunk)
+                if self.audio_in_queue.empty():
+                    await asyncio.sleep(0.05)
+                    if self.audio_in_queue.empty():
+                        self.set_speaking(False)
         except Exception as e:
             print(f"[JARVIS] ❌ Play: {e}")
             raise
@@ -852,7 +1147,7 @@ class kanixLive :
 
                     print("[JARVIS] ✅ Connected.")
                     self.ui.set_state("LISTENING")
-                    self.ui.write_log("SYS: KANIX online.")
+                    self.ui.write_log("SYS: SHRIMATI online.")
 
                     tg.create_task(self._send_realtime())
                     tg.create_task(self._listen_audio())

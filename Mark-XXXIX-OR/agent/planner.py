@@ -14,7 +14,7 @@ BASE_DIR        = get_base_dir()
 API_CONFIG_PATH = BASE_DIR / "config" / "api_keys.json"
 
 
-PLANNER_PROMPT = """You are the planning module of MARK XXV, a personal AI assistant.
+PLANNER_PROMPT = """You are the planning module of Shrimati, a personal AI assistant.
 Your job: break any user goal into a sequence of steps using ONLY the tools listed below.
 
 ABSOLUTE RULES:
@@ -115,6 +115,15 @@ code_helper
 dev_agent
   description: string (required)
   language: string (optional)
+
+train_agent
+  action: "search" | "book" | "general" | "pnr" | "live_status" (required)
+  origin: string (for search/book, e.g. "Mumbai", "DAB")
+  destination: string (for search/book, e.g. "Pune", "AWB")
+  date: string (for search/book, e.g. "tomorrow", "2026-08-15")
+  train_number: string (for book/live_status, e.g. "12124")
+  class_type: string (optional, default: "3A")
+  pnr: string (for pnr action, 10-digit number)
 EXAMPLES:
 
 Goal: "research mechanical engineering and save it to a notepad file"
@@ -124,6 +133,16 @@ web_search | query: "mechanical engineering overview definition history"
 web_search | query: "mechanical engineering applications and future trends"
 file_controller | action: write, path: desktop, name: mechanical_engineering.txt, content: "MECHANICAL ENGINEERING RESEARCH\n\nThis file will be filled with web research results."
 cmd_control | task: "open mechanical_engineering.txt on desktop with notepad"
+
+Goal: "dharmabad to mudkhed general ticket book karo"
+Steps:
+
+train_agent | action: general, origin: Dharmabad, destination: Mudkhed
+
+Goal: "dharmabad to mudkhed 3A ticket book karo"
+Steps:
+
+train_agent | action: book, origin: Dharmabad, destination: Mudkhed, class_type: 3A
 
 Goal: "What is the price of Bitcoin"
 Steps:

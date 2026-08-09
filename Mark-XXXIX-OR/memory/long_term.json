@@ -1,0 +1,104 @@
+{
+  "identity": {
+    "name": {
+      "value": "Bharat Sambhajirao Sakhare",
+      "updated": "2026-08-06"
+    },
+    "age": {
+      "value": "23",
+      "updated": "2026-08-06"
+    },
+    "gender": {
+      "value": "Male",
+      "updated": "2026-08-06"
+    },
+    "aadhaar": {
+      "value": "507444600351",
+      "updated": "2026-08-06"
+    },
+    "phone": {
+      "value": "8421334613",
+      "updated": "2026-08-06"
+    },
+    "home_station": {
+      "value": "Dharmabad (DAB)",
+      "updated": "2026-08-06"
+    },
+    "primary_email": {
+      "value": "bharatsakhare1579@gmail.com",
+      "updated": "2026-08-08"
+    },
+    "secondary_email": {
+      "value": "zenxtechnology1579@gmail.com",
+      "updated": "2026-08-08"
+    }
+  },
+  "preferences": {
+    "berth_preference": {
+      "value": "Upper",
+      "updated": "2026-08-06"
+    },
+    "frequent_destination": {
+      "value": "Aurangabad / Chhatrapati Sambhajinagar (AWB)",
+      "updated": "2026-08-06"
+    }
+  },
+  "projects": {},
+  "relationships": {
+    "brother_birthday": {
+      "value": "2026-07-27",
+      "updated": "2026-08-05"
+    }
+  },
+  "wishes": {},
+  "notes": {
+    "gmail_app_password": {
+      "value": "bldgkyuccutnfshz",
+      "updated": "2026-08-08"
+    },
+    "zenx_account_password": {
+      "value": "Zt@507444600351",
+      "updated": "2026-08-08"
+    },
+    "irctc_primary_user": {
+      "value": "8421334613",
+      "updated": "2026-08-08"
+    },
+    "irctc_primary_password": {
+      "value": "Bs@842133",
+      "updated": "2026-08-08"
+    },
+    "irctc_secondary_user": {
+      "value": "sakhare1579",
+      "updated": "2026-08-08"
+    },
+    "irctc_secondary_password": {
+      "value": "Bs@842133",
+      "updated": "2026-08-08"
+    },
+    "irctc_username": {
+      "value": "8421334613",
+      "updated": "2026-08-08"
+    },
+    "irctc_password": {
+      "value": "Bs@842133",
+      "updated": "2026-08-08"
+    },
+    "linkedin_id": {
+      "value": "bharatsakhare1579@gmail.com",
+      "updated": "2026-08-05"
+    },
+    "linkedin_password": {
+      "value": "7841834708",
+      "updated": "2026-08-05"
+    },
+    "uts_mobile": {
+      "value": "8421334613",
+      "updated": "2026-08-08"
+    },
+    "uts_password": {
+      "value": "Bs@784183",
+      "updated": "2026-08-08"
+    }
+  }
+}

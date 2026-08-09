@@ -20,12 +20,12 @@ from PyQt6.QtCore import (
 from PyQt6.QtGui import (
     QBrush, QColor, QDragEnterEvent, QDropEvent, QFont, QFontDatabase,
     QKeySequence, QLinearGradient, QPainter, QPainterPath, QPen, QPixmap,
-    QRadialGradient, QShortcut,
+    QRadialGradient, QShortcut, QIcon, QAction,
 )
 from PyQt6.QtWidgets import (
     QApplication, QFileDialog, QFrame, QHBoxLayout, QLabel, QLineEdit,
     QMainWindow, QPushButton, QScrollArea, QSizePolicy, QTextEdit,
-    QVBoxLayout, QWidget, QProgressBar,
+    QVBoxLayout, QWidget, QProgressBar, QSystemTrayIcon, QMenu,
 )
 
 def _base_dir() -> Path:
@@ -67,6 +67,40 @@ class C:
     WHITE     = "#d8f8ff"
     DARK      = "#000d14"
     BAR_BG    = "#011520"
+
+    THEMES = {
+        "CYBERPUNK": {
+            "BG": "#00060a", "PANEL": "#010d14", "PANEL2": "#010f18",
+            "BORDER": "#0d3347", "BORDER_B": "#1a5c7a", "BORDER_A": "#0f4060",
+            "PRI": "#00d4ff", "PRI_DIM": "#007a99", "PRI_GHO": "#001f2e",
+            "ACC": "#ff6b00", "ACC2": "#ffcc00", "TEXT": "#8ffcff"
+        },
+        "OBSIDIAN": {
+            "BG": "#0a0a0c", "PANEL": "#121216", "PANEL2": "#181820",
+            "BORDER": "#2a2a36", "BORDER_B": "#3f3f54", "BORDER_A": "#222230",
+            "PRI": "#a855f7", "PRI_DIM": "#7e22ce", "PRI_GHO": "#2e1065",
+            "ACC": "#ec4899", "ACC2": "#f43f5e", "TEXT": "#f3e8ff"
+        },
+        "EMERALD": {
+            "BG": "#020f0a", "PANEL": "#041a12", "PANEL2": "#072419",
+            "BORDER": "#0d472c", "BORDER_B": "#187a4d", "BORDER_A": "#0b3822",
+            "PRI": "#10b981", "PRI_DIM": "#047857", "PRI_GHO": "#022c22",
+            "ACC": "#f59e0b", "ACC2": "#fbbf24", "TEXT": "#d1fae5"
+        },
+        "SOLARIZED": {
+            "BG": "#0f051d", "PANEL": "#190a33", "PANEL2": "#230e47",
+            "BORDER": "#4c1d95", "BORDER_B": "#6d28d9", "BORDER_A": "#3b0764",
+            "PRI": "#d946ef", "PRI_DIM": "#a21caf", "PRI_GHO": "#4a044e",
+            "ACC": "#06b6d4", "ACC2": "#38bdf8", "TEXT": "#fae8ff"
+        }
+    }
+
+    @classmethod
+    def apply_theme(cls, name: str):
+        theme = cls.THEMES.get(name.upper())
+        if not theme: return
+        for k, v in theme.items():
+            setattr(cls, k, v)
 
 
 def qcol(h: str, a: int = 255) -> QColor:
@@ -733,7 +767,7 @@ class FileDropZone(QWidget):
 
     def _browse(self):
         path, _ = QFileDialog.getOpenFileName(
-            self, "Select a file for KANIX", str(Path.home()),
+            self, "Select a file for Shrimati", str(Path.home()),
             "All Files (*.*);;"
             "Images (*.jpg *.jpeg *.png *.gif *.webp *.bmp *.svg);;"
             "Documents (*.pdf *.docx *.txt *.md *.pptx);;"
@@ -1015,7 +1049,7 @@ class MainWindow(QMainWindow):
 
     def __init__(self, face_path: str):
         super().__init__()
-        self.setWindowTitle("K.N.I.X — KANIX AI")
+        self.setWindowTitle("SHRIMATI — AI Assistant")
         self.setMinimumSize(_MIN_W, _MIN_H)
         self.resize(_DEFAULT_W, _DEFAULT_H)
 
@@ -1078,6 +1112,58 @@ class MainWindow(QMainWindow):
         sc_mute.activated.connect(self._toggle_mute)
         sc_full = QShortcut(QKeySequence("F11"), self)
         sc_full.activated.connect(self._toggle_fullscreen)
+        self._setup_system_tray()
+
+    def _setup_system_tray(self):
+        try:
+            self._tray_icon = QSystemTrayIcon(self)
+            pixmap = QPixmap(32, 32)
+            pixmap.fill(QColor(C.PRI))
+            self._tray_icon.setIcon(QIcon(pixmap))
+
+            tray_menu = QMenu(self)
+            show_action = QAction("Show / Hide Shrimati", self)
+            show_action.triggered.connect(self._toggle_visibility)
+            tray_menu.addAction(show_action)
+
+            mute_action = QAction("Toggle Mute (F4)", self)
+            mute_action.triggered.connect(self._toggle_mute)
+            tray_menu.addAction(mute_action)
+
+            tray_menu.addSeparator()
+            exit_action = QAction("Exit Shrimati", self)
+            exit_action.triggered.connect(QApplication.instance().quit)
+            tray_menu.addAction(exit_action)
+
+            self._tray_icon.setContextMenu(tray_menu)
+            self._tray_icon.activated.connect(self._on_tray_icon_activated)
+            self._tray_icon.show()
+        except Exception as e:
+            print(f"[Tray] Could not initialize tray icon: {e}")
+
+    def _toggle_visibility(self):
+        if self.isVisible() and not self.isMinimized():
+            self.hide()
+        else:
+            self.showNormal()
+            self.activateWindow()
+
+    def _on_tray_icon_activated(self, reason):
+        if reason == QSystemTrayIcon.ActivationReason.Trigger or reason == QSystemTrayIcon.ActivationReason.DoubleClick:
+            self._toggle_visibility()
+
+    def closeEvent(self, event):
+        if hasattr(self, '_tray_icon') and self._tray_icon and self._tray_icon.isVisible():
+            self.hide()
+            self._tray_icon.showMessage(
+                "Shrimati AI",
+                "Shrimati is running in system tray. Click tray icon to restore.",
+                QSystemTrayIcon.MessageIcon.Information,
+                2000
+            )
+            event.ignore()
+        else:
+            event.accept()
 
     def _toggle_fullscreen(self):
         if self.isFullScreen():
@@ -1160,11 +1246,11 @@ class MainWindow(QMainWindow):
             l.setStyleSheet(f"color: {color}; background: transparent;")
             return l
 
-        lay.addWidget(_badge("KANIX AI", C.PRI_DIM))
+        lay.addWidget(_badge("SHRIMATI AI", C.PRI_DIM))
         lay.addStretch()
 
         mid = QVBoxLayout(); mid.setSpacing(1)
-        title = QLabel("K.N.I.X")
+        title = QLabel("SHRIMATI")
         title.setAlignment(Qt.AlignmentFlag.AlignCenter)
         title.setFont(QFont("Courier New", 17, QFont.Weight.Bold))
         title.setStyleSheet(f"color: {C.PRI}; background: transparent;")
@@ -1374,7 +1460,7 @@ class MainWindow(QMainWindow):
 
         lay.addWidget(_fl("[F4] Mute  ·  [F11] Fullscreen"))
         lay.addStretch()
-        lay.addWidget(_fl("FatihMakes Industries  ·  KANIX AI  ·  CLASSIFIED"))
+        lay.addWidget(_fl("FatihMakes Industries  ·  SHRIMATI AI  ·  CLASSIFIED"))
         lay.addStretch()
         lay.addWidget(_fl("© STARK INDUSTRIES", C.PRI_DIM))
         return w
@@ -1385,7 +1471,7 @@ class MainWindow(QMainWindow):
         cat  = _file_category(p)
         icon, _ = _FILE_ICONS.get(cat, _FILE_ICONS["unknown"])
         size = _fmt_size(p.stat().st_size)
-        self._file_hint.setText(f"{icon}  {p.name}  ·  {size}  ·  Tell KANIX what to do with it")
+        self._file_hint.setText(f"{icon}  {p.name}  ·  {size}  ·  Tell Shrimati what to do with it")
         self._log.append_log(f"FILE: {p.name} ({size}) loaded")
         if self.on_text_command:
             msg = (
@@ -1477,7 +1563,7 @@ class MainWindow(QMainWindow):
             self._overlay.hide()
             self._overlay = None
         self._apply_state("LISTENING")
-        self._log.append_log(f"SYS: Initialised. OS={os_name.upper()}. KANIX  online.")
+        self._log.append_log(f"SYS: Initialised. OS={os_name.upper()}. SHRIMATI online.")
 
 class _RootShim:
     def __init__(self, app: QApplication):
