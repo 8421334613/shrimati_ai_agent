@@ -62,20 +62,26 @@ class SmartLLMRouter:
         openrouter_key = self.keys.get("openrouter_api_key", "")
 
         # 1. Primary: Gemini API
-        if has_net and gemini_key and not gemini_key.startswith("YOUR_"):
+        if has_net and gemini_key and gemini_key.startswith("AIzaSy"):
             try:
                 from google import genai
                 client = genai.Client(api_key=gemini_key)
                 contents = f"{system_prompt}\n\nUser: {prompt}" if system_prompt else prompt
-                res = client.models.generate_content(
-                    model="gemini-2.0-flash",
-                    contents=contents
-                )
+                try:
+                    res = client.models.generate_content(
+                        model="gemini-2.5-flash",
+                        contents=contents
+                    )
+                except Exception:
+                    res = client.models.generate_content(
+                        model="gemini-1.5-flash",
+                        contents=contents
+                    )
                 if res and res.text:
                     return {
                         "status": "success",
                         "provider": "Gemini Cloud",
-                        "model": "gemini-2.0-flash",
+                        "model": "gemini-flash",
                         "text": res.text.strip()
                     }
             except Exception as e:

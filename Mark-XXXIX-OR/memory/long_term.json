@@ -31,6 +31,10 @@
     "secondary_email": {
       "value": "zenxtechnology1579@gmail.com",
       "updated": "2026-08-08"
+    },
+    "aditya_name": {
+      "value": "Aditya",
+      "updated": "2026-08-12"
     }
   },
   "preferences": {
@@ -48,6 +52,10 @@
     "brother_birthday": {
       "value": "2026-07-27",
       "updated": "2026-08-05"
+    },
+    "amol_context": {
+      "value": "Amol is in front",
+      "updated": "2026-08-12"
     }
   },
   "wishes": {},
@@ -61,12 +69,12 @@
       "updated": "2026-08-08"
     },
     "irctc_primary_user": {
-      "value": "8421334613",
-      "updated": "2026-08-08"
+      "value": "Sakharebhushan4648",
+      "updated": "2026-08-11"
     },
     "irctc_primary_password": {
-      "value": "Bs@842133",
-      "updated": "2026-08-08"
+      "value": "Sakhare468",
+      "updated": "2026-08-11"
     },
     "irctc_secondary_user": {
       "value": "sakhare1579",
@@ -77,12 +85,12 @@
       "updated": "2026-08-08"
     },
     "irctc_username": {
-      "value": "8421334613",
-      "updated": "2026-08-08"
+      "value": "Sakharebhushan4648",
+      "updated": "2026-08-11"
     },
     "irctc_password": {
-      "value": "Bs@842133",
-      "updated": "2026-08-08"
+      "value": "Sakhare468",
+      "updated": "2026-08-11"
     },
     "linkedin_id": {
       "value": "bharatsakhare1579@gmail.com",
@@ -99,6 +107,14 @@
     "uts_password": {
       "value": "Bs@784183",
       "updated": "2026-08-08"
+    },
+    "krishna_name": {
+      "value": "Krishna",
+      "updated": "2026-08-12"
+    },
+    "vacation_schedule_aug_2026": {
+      "value": "Holidays on Aug 12, 25, 26, and 27, 2026",
+      "updated": "2026-08-12"
     }
   }
 }

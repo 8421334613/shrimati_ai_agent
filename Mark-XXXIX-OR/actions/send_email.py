@@ -216,7 +216,7 @@ def send_email(parameters: dict, player=None) -> str:
         app_password (str, optional): Override default app password
     """
     params = parameters or {}
-    to_email = params.get("to_email", "").strip()
+    to_email = (params.get("to_email") or params.get("recipient") or params.get("hr_email") or "").strip()
     subject = params.get("subject", "").strip()
     body = params.get("body", "").strip()
     reply_to_msg_id = params.get("reply_to_msg_id", "").strip()

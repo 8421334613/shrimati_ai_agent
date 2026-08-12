@@ -1,9 +1,25 @@
 import sys
+import os
 import io
+import socket
 
-if hasattr(sys.stdout, "buffer"):
+# Guarantee single instance running
+_lock_socket = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+try:
+    _lock_socket.bind(("127.0.0.1", 65432))
+except socket.error:
+    # Another instance of KANIX AI is already active
+    sys.exit(0)
+
+# Safely handle stdout/stderr under pythonw.exe
+if sys.stdout is None or not hasattr(sys.stdout, "buffer"):
+    sys.stdout = open(os.devnull, "w", encoding="utf-8")
+else:
     sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8", errors="replace")
-if hasattr(sys.stderr, "buffer"):
+
+if sys.stderr is None or not hasattr(sys.stderr, "buffer"):
+    sys.stderr = open(os.devnull, "w", encoding="utf-8")
+else:
     sys.stderr = io.TextIOWrapper(sys.stderr.buffer, encoding="utf-8", errors="replace")
 
 import asyncio
@@ -50,6 +66,10 @@ from actions.code_scanner_agent import code_scanner_agent
 from actions.calendar_agent    import calendar_agent
 from actions.morning_briefing  import morning_briefing
 from actions.media_smart_home  import media_smart_home
+from actions.hotel_finder      import hotel_finder
+from actions.captcha_solver    import auto_fill_captcha
+from actions.intruder_guard    import intruder_guard_action
+from actions.price_tracker     import price_tracker_action
 
 
 def get_base_dir():
@@ -563,18 +583,27 @@ TOOL_DECLARATIONS = [
     },
     {
         "name": "job_apply_agent",
-        "description": "Automates job searching and applying on LinkedIn and Naukri.com.",
+        "description": (
+            "Autonomous Job Agent for job discovery, filtering, match score calculation, "
+            "company research, resume tailoring, cover letter generation, application DB tracking, "
+            "follow-up dates, interview prep, and strategy improvement. "
+            "Pass query or job_title, location/locations, min_salary_lpa, experience_level, action."
+        ),
         "parameters": {
             "type": "OBJECT",
             "properties": {
-                "job_title":   {"type": "STRING", "description": "Job title e.g. Python Developer, AI Engineer, Full Stack"},
-                "location":    {"type": "STRING", "description": "Location e.g. India, Mumbai, Pune, Remote (default: India)"},
-                "platform":    {"type": "STRING", "description": "linkedin | naukri | both (default: both)"},
-                "resume_path": {"type": "STRING", "description": "Optional custom resume PDF path"},
-                "phone":       {"type": "STRING", "description": "Optional phone number for application form"},
-                "max_apply":   {"type": "INTEGER", "description": "Max number of jobs to apply/process (default: 5)"}
+                "query":            {"type": "STRING", "description": "Natural language request e.g. 'Find AI/ML fresher jobs in Pune, Hyderabad and remote, salary above ₹6 LPA'"},
+                "job_title":        {"type": "STRING", "description": "Job title e.g. Python Developer, AI Engineer, ML Engineer"},
+                "location":         {"type": "STRING", "description": "Comma-separated locations e.g. Pune, Hyderabad, Remote"},
+                "min_salary_lpa":   {"type": "NUMBER", "description": "Minimum CTC salary in LPA e.g. 6.0"},
+                "experience_level": {"type": "STRING", "description": "Fresher | Entry level | 0-2 years"},
+                "action":           {"type": "STRING", "description": "full_pipeline | search_and_match | follow_up | interview_prep | analytics (default: full_pipeline)"},
+                "job_id":           {"type": "INTEGER", "description": "Target job application ID for interview prep or status update"},
+                "resume_path":      {"type": "STRING", "description": "Optional custom resume PDF path"},
+                "phone":            {"type": "STRING", "description": "Optional candidate phone number"},
+                "max_apply":        {"type": "INTEGER", "description": "Max number of jobs to process (default: 5)"}
             },
-            "required": ["job_title"]
+            "required": []
         }
     },
     {
@@ -587,27 +616,6 @@ TOOL_DECLARATIONS = [
                 "limit":       {"type": "INTEGER", "description": "Max emails to fetch (default: 5)"},
                 "auto_send":   {"type": "BOOLEAN", "description": "Automatically send AI generated replies (default: false)"},
                 "instruction": {"type": "STRING", "description": "Optional custom instruction for email reply draft"}
-            },
-            "required": []
-        }
-    },
-    {
-        "name": "train_agent",
-        "description": (
-            "Searches for Indian Railway trains, checks seat availability & fares, "
-            "books train tickets, checks live train running status, and checks PNR status."
-        ),
-        "parameters": {
-            "type": "OBJECT",
-            "properties": {
-                "action":       {"type": "STRING", "description": "search | book | pnr | live_status (default: search)"},
-                "origin":       {"type": "STRING", "description": "Origin city or station code (e.g. Mumbai, PUNE, CSMT)"},
-                "destination":  {"type": "STRING", "description": "Destination city or station code (e.g. Delhi, AWB, NDLS)"},
-                "date":         {"type": "STRING", "description": "Journey date e.g. tomorrow, 2026-08-15"},
-                "train_number": {"type": "STRING", "description": "Train number e.g. 12124"},
-                "class_type":   {"type": "STRING", "description": "3A | 2A | 1A | SL | CC (default: 3A)"},
-                "pnr":          {"type": "STRING", "description": "10-digit PNR number"},
-                "save":         {"type": "BOOLEAN", "description": "Save report to Desktop (default: false)"}
             },
             "required": []
         }
@@ -692,19 +700,37 @@ TOOL_DECLARATIONS = [
     },
     {
         "name": "train_agent",
-        "description": "Searches trains, checks PNR status, live running status, and automates train ticket booking (3A, 2A, SL, 2S, General UTS).",
+        "description": "Searches Indian Railway trains, checks PNR status, live running status, and automates reserved (3A, 2A, 1A, SL, CC) and unreserved general ticket booking.",
         "parameters": {
             "type": "OBJECT",
             "properties": {
                 "action":       {"type": "STRING", "description": "search | book | general | pnr | live_status"},
-                "origin":       {"type": "STRING", "description": "Origin station (e.g. Mumbai, Dharmabad, DAB)"},
-                "destination":  {"type": "STRING", "description": "Destination station (e.g. Pune, Mudkhed, MUE)"},
+                "origin":       {"type": "STRING", "description": "Origin station (e.g. Mumbai, Dharmabad, DAB, PUNE)"},
+                "destination":  {"type": "STRING", "description": "Destination station (e.g. Pune, Mudkhed, MUE, AWB)"},
                 "date":         {"type": "STRING", "description": "Date YYYY-MM-DD or 'tomorrow'"},
                 "train_number": {"type": "STRING", "description": "Train number (e.g. 17668, 12124)"},
                 "class_type":   {"type": "STRING", "description": "Class: 3A | 2A | 1A | SL | CC | 2S | GENERAL | UTS"},
-                "pnr":          {"type": "STRING", "description": "10-digit PNR number"}
+                "quota":        {"type": "STRING", "description": "Quota: GN (General) | TQ (Tatkal) | LD (Ladies)"},
+                "pnr":          {"type": "STRING", "description": "10-digit PNR number"},
+                "save":         {"type": "BOOLEAN", "description": "Save search/status report to Desktop"}
             },
-            "required": ["action"]
+            "required": []
+        }
+    },
+    {
+        "name": "hotel_finder",
+        "description": "Searches top budget and best-rated hotels for a destination city and automates stay booking.",
+        "parameters": {
+            "type": "OBJECT",
+            "properties": {
+                "action":      {"type": "STRING", "description": "search | book"},
+                "destination": {"type": "STRING", "description": "Destination city or hotel name (e.g. Goa, Pune, Jaipur)"},
+                "checkin":     {"type": "STRING", "description": "Check-in date YYYY-MM-DD or 'tomorrow'"},
+                "checkout":    {"type": "STRING", "description": "Check-out date YYYY-MM-DD"},
+                "guests":      {"type": "INTEGER", "description": "Number of guests (default: 2)"},
+                "hotel_name":  {"type": "STRING", "description": "Specific hotel name for booking"}
+            },
+            "required": []
         }
     },
 ]
@@ -808,7 +834,7 @@ class kanixLive :
             speech_config=types.SpeechConfig(
                 voice_config=types.VoiceConfig(
                     prebuilt_voice_config=types.PrebuiltVoiceConfig(
-                        voice_name="Charon"
+                        voice_name="Aoede"
                     )
                 )
             ),
@@ -938,6 +964,10 @@ class kanixLive :
             elif name == "train_agent":
                 r = await loop.run_in_executor(None, lambda: train_agent(parameters=args, player=self.ui, speak=self.speak))
                 result = r or "Train action completed."
+
+            elif name == "hotel_finder":
+                r = await loop.run_in_executor(None, lambda: hotel_finder(data=args))
+                result = r or "Hotel action completed."
 
             elif name == "security_agent":
                 r = await loop.run_in_executor(None, lambda: security_agent(parameters=args, player=self.ui, speak=self.speak))
@@ -1168,6 +1198,12 @@ def main():
 
     def runner():
         ui.wait_for_api_key()
+        try:
+            from actions.telegram_bot import start_telegram_polling
+            start_telegram_polling()
+        except Exception as tg_err:
+            print(f"[JARVIS] Telegram listener init note: {tg_err}")
+
         jarvis = kanixLive (ui)
         try:
             asyncio.run(jarvis.run())

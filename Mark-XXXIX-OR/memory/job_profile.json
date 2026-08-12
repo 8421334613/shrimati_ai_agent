@@ -1,0 +1,62 @@
+{
+  "candidate_name": "Bharat Sambhajirao Sakhare",
+  "email": "sakharebharat1579@gmail.com",
+  "phone": "+91 8421334613",
+  "title": "AI / ML Engineer (Fresher)",
+  "experience_years": 0.5,
+  "experience_level": "Fresher",
+  "target_roles": [
+    "AI Engineer",
+    "ML Engineer",
+    "Data Scientist",
+    "Python Developer"
+  ],
+  "preferred_locations": [
+    "Pune",
+    "Hyderabad",
+    "Remote"
+  ],
+  "min_salary_lpa": 6.0,
+  "skills": [
+    "Python",
+    "C",
+    "SQL",
+    "Machine Learning",
+    "Deep Learning",
+    "Natural Language Processing (NLP)",
+    "Computer Vision",
+    "Generative AI",
+    "Retrieval-Augmented Generation (RAG)",
+    "TensorFlow",
+    "Keras",
+    "Scikit-learn",
+    "NumPy",
+    "Pandas",
+    "Matplotlib",
+    "Seaborn",
+    "LangChain",
+    "Pinecone",
+    "Hugging Face",
+    "Git",
+    "GitHub"
+  ],
+  "education": "B.Tech in Artificial Intelligence & Data Science, CSCOE (2022-2026, CGPA: 7.2)",
+  "internships": [
+    "AI Intern - Infosys Springboard (Nov 2025 - Dec 2025)"
+  ],
+  "projects": [
+    "AI Medical Chatbot using RAG and LangChain (Aug 2025)",
+    "Movie Recommendation System using Scikit-Learn & Cosine Similarity (2024)"
+  ],
+  "certifications": [
+    "NVIDIA - Fundamentals of Deep Learning",
+    "Coursera - Supervised Machine Learning",
+    "NPTEL - Joy of Computing Using Python"
+  ],
+  "achievements": [
+    "Top 14% among 16,568 participants in Kaggle Titanic ML Competition"
+  ],
+  "github": "",
+  "linkedin": "https://linkedin.com/in/bharatsakhare",
+  "resume_path": "B:\\Music\\resume\\Bharat_Resume .pdf"
+}

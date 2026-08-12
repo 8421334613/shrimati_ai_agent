@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Optional
 
 class TTSEngine:
-    def __init__(self, voice: str = "en-US-ChristopherNeural", rate: str = "+0%", pitch: str = "+0Hz"):
+    def __init__(self, voice: str = "hi-IN-SwaraNeural", rate: str = "+0%", pitch: str = "+0Hz"):
         self.voice = voice
         self.rate = rate
         self.pitch = pitch
@@ -50,11 +50,13 @@ class TTSEngine:
                     loop.run_until_complete(communicate.save(str(out_wav)))
                     loop.close()
 
-                    # Play audio using system default player or winsound/pygame/pydub/mpv
+                    # Play audio using native Windows winmm API or system player
                     if sys.platform == "win32":
-                        import winsound
-                        # If converted or using os.startfile/winsound
-                        os.system(f'start /min "" "{out_wav}"')
+                        import ctypes
+                        winmm = ctypes.windll.winmm
+                        winmm.mciSendStringW(f'open "{out_wav}" type mpegvideo alias kanix_sound', None, 0, 0)
+                        winmm.mciSendStringW('play kanix_sound wait', None, 0, 0)
+                        winmm.mciSendStringW('close kanix_sound', None, 0, 0)
                     elif sys.platform == "darwin":
                         os.system(f'afplay "{out_wav}"')
                     else:

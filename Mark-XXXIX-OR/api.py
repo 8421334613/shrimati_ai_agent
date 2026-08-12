@@ -54,6 +54,7 @@ from actions.code_scanner_agent import code_scanner_agent
 from actions.calendar_agent import calendar_agent
 from actions.morning_briefing import morning_briefing
 from actions.media_smart_home import media_smart_home
+from actions.job_apply_agent import job_apply_agent
 from agent.swarm import run_agent_swarm
 
 from fastapi.responses import HTMLResponse
@@ -211,6 +212,7 @@ def execute_action(req: ActionExecuteRequest):
         "calendar_agent": lambda: calendar_agent(parameters=params),
         "morning_briefing": lambda: morning_briefing(parameters=params),
         "media_smart_home": lambda: media_smart_home(parameters=params),
+        "job_apply_agent": lambda: job_apply_agent(parameters=params),
         "swarm_agent": lambda: run_agent_swarm(params.get("goal", "")),
     }
 

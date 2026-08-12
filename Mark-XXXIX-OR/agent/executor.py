@@ -246,6 +246,78 @@ def _call_tool(tool: str, parameters: dict, speak: Callable | None) -> str:
         from actions.flight_finder import flight_finder
         return flight_finder(parameters=parameters, player=None, speak=speak) or "Done."
 
+    elif tool == "train_agent":
+        from actions.train_agent import train_agent
+        return train_agent(parameters=parameters, player=None, speak=speak) or "Done."
+
+    elif tool == "job_apply_agent":
+        from actions.job_apply_agent import job_apply_agent
+        return job_apply_agent(parameters=parameters, player=None, speak=speak) or "Done."
+
+    elif tool == "rag_doc_agent":
+        from actions.rag_doc_agent import rag_doc_agent
+        return rag_doc_agent(parameters=parameters, player=None, speak=speak) or "Done."
+
+    elif tool == "send_email":
+        from actions.send_email import send_email
+        return send_email(parameters=parameters, player=None) or "Done."
+
+    elif tool == "read_email_inbox":
+        from actions.send_email import read_email_inbox
+        return read_email_inbox(parameters=parameters, player=None, speak=speak) or "Done."
+
+    elif tool == "price_tracker":
+        from actions.price_tracker import price_tracker_action
+        return price_tracker_action(parameters) or "Done."
+
+    elif tool == "calendar_agent":
+        from actions.calendar_agent import calendar_agent
+        return calendar_agent(parameters=parameters, player=None, speak=speak) or "Done."
+
+    elif tool == "voice_memo_agent":
+        from actions.voice_memo_agent import process_telegram_voice_memo
+        return process_telegram_voice_memo(file_id=parameters.get("file_id"), chat_id=parameters.get("chat_id")) or "Done."
+
+    elif tool == "sys_health_agent":
+        from actions.sys_health_agent import sys_health_agent
+        return sys_health_agent(parameters=parameters, player=None, speak=speak) or "Done."
+
+    elif tool == "security_agent":
+        from actions.security_agent import security_agent
+        return security_agent(parameters=parameters, player=None, speak=speak) or "Done."
+
+    elif tool == "intruder_guard":
+        from actions.intruder_guard import intruder_guard_action
+        return intruder_guard_action(parameters) or "Done."
+
+    elif tool == "content_agent":
+        from actions.content_agent import content_agent
+        return content_agent(parameters=parameters, player=None, speak=speak) or "Done."
+
+    elif tool == "code_scanner":
+        from actions.code_scanner_agent import code_scanner_agent
+        return code_scanner_agent(parameters=parameters, player=None, speak=speak) or "Done."
+
+    elif tool == "morning_briefing":
+        from actions.morning_briefing import morning_briefing
+        return morning_briefing(parameters=parameters, player=None, speak=speak) or "Done."
+
+    elif tool == "media_smart_home":
+        from actions.media_smart_home import media_smart_home
+        return media_smart_home(parameters=parameters, player=None) or "Done."
+
+    elif tool == "hotel_finder":
+        from actions.hotel_finder import hotel_finder
+        return hotel_finder(data=parameters) or "Done."
+
+    elif tool == "file_processor":
+        from actions.file_processor import file_processor
+        return file_processor(parameters=parameters, player=None, speak=speak) or "Done."
+
+    elif tool == "telegram_bot":
+        from actions.telegram_bot import telegram_bot
+        return telegram_bot(parameters=parameters, player=None) or "Done."
+
     else:
         print(f"[Executor] ⚠️ Unknown tool '{tool}' — falling back to generated_code")
         return _run_generated_code(f"Accomplish this task: {parameters}", speak=speak)

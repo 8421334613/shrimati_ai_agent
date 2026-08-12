@@ -123,6 +123,7 @@ train_agent
   date: string (for search/book, e.g. "tomorrow", "2026-08-15")
   train_number: string (for book/live_status, e.g. "12124")
   class_type: string (optional, default: "3A")
+  quota: string (optional, "GN" | "TQ" | "LD")
   pnr: string (for pnr action, 10-digit number)
 EXAMPLES:
 
