@@ -260,7 +260,7 @@ class ProfileEngine:
             "experience_years": 0.5,
             "experience_level": "Fresher",
             "target_roles": ["AI Engineer", "ML Engineer", "Data Scientist", "Python Developer"],
-            "preferred_locations": ["Pune", "Hyderabad", "Remote"],
+            "preferred_locations": ["Pune", "Hyderabad", "Banglore","Remote"],
             "min_salary_lpa": 6.0,
             "skills": skills,
             "education": "B.Tech / B.E. in Computer Science / AI",

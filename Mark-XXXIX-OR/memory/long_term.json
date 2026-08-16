@@ -1,69 +1,50 @@
 {
   "identity": {
-    "name": {
-      "value": "Bharat Sambhajirao Sakhare",
-      "updated": "2026-08-06"
-    },
-    "age": {
-      "value": "23",
-      "updated": "2026-08-06"
-    },
-    "gender": {
-      "value": "Male",
-      "updated": "2026-08-06"
-    },
-    "aadhaar": {
-      "value": "507444600351",
-      "updated": "2026-08-06"
-    },
-    "phone": {
-      "value": "8421334613",
-      "updated": "2026-08-06"
-    },
-    "home_station": {
-      "value": "Dharmabad (DAB)",
-      "updated": "2026-08-06"
-    },
-    "primary_email": {
-      "value": "bharatsakhare1579@gmail.com",
-      "updated": "2026-08-08"
-    },
-    "secondary_email": {
-      "value": "zenxtechnology1579@gmail.com",
-      "updated": "2026-08-08"
-    },
     "aditya_name": {
       "value": "Aditya",
       "updated": "2026-08-12"
+    },
+    "registered_phone_number": {
+      "value": "8421334613",
+      "updated": "2026-08-13"
+    },
+    "name": {
+      "value": "Bharat",
+      "updated": "2026-08-14"
     }
   },
   "preferences": {
-    "berth_preference": {
-      "value": "Upper",
-      "updated": "2026-08-06"
+    "avoids_tension": {
+      "value": "does not like taking tension",
+      "updated": "2026-08-13"
     },
-    "frequent_destination": {
-      "value": "Aurangabad / Chhatrapati Sambhajinagar (AWB)",
-      "updated": "2026-08-06"
+    "time_constraint": {
+      "value": "does not have much time, prefers quick interactions",
+      "updated": "2026-08-13"
+    },
+    "preferred_language": {
+      "value": "Marathi or Hindi",
+      "updated": "2026-08-14"
     }
   },
-  "projects": {},
+  "projects": {
+    "job_change": {
+      "value": "wants a job change",
+      "updated": "2026-08-14"
+    }
+  },
   "relationships": {
-    "brother_birthday": {
-      "value": "2026-07-27",
-      "updated": "2026-08-05"
-    },
     "amol_context": {
       "value": "Amol is in front",
       "updated": "2026-08-12"
+    },
+    "sister_note": {
+      "value": "best at giving gifts",
+      "updated": "2026-08-14"
     }
   },
   "wishes": {},
   "notes": {
-    "gmail_app_password": {
-      "value": "bldgkyuccutnfshz",
-      "updated": "2026-08-08"
-    },
     "zenx_account_password": {
       "value": "Zt@507444600351",
       "updated": "2026-08-08"
@@ -92,14 +73,6 @@
       "value": "Sakhare468",
       "updated": "2026-08-11"
     },
-    "linkedin_id": {
-      "value": "bharatsakhare1579@gmail.com",
-      "updated": "2026-08-05"
-    },
-    "linkedin_password": {
-      "value": "7841834708",
-      "updated": "2026-08-05"
-    },
     "uts_mobile": {
       "value": "8421334613",
       "updated": "2026-08-08"
@@ -115,6 +88,30 @@
     "vacation_schedule_aug_2026": {
       "value": "Holidays on Aug 12, 25, 26, and 27, 2026",
       "updated": "2026-08-12"
+    },
+    "optimization_algorithm_note": {
+      "value": "It is optimization algorithm",
+      "updated": "2026-08-13"
+    },
+    "used_to_train": {
+      "value": "used to train",
+      "updated": "2026-08-13"
+    },
+    "model_parameters_update": {
+      "value": "by updating the model parameters",
+      "updated": "2026-08-13"
+    },
+    "improve_sgd_by": {
+      "value": "it improve ordinary SGD by adding information from",
+      "updated": "2026-08-13"
+    },
+    "amol_context": {
+      "value": "Amol is in front",
+      "updated": "2026-08-14"
+    },
+    "health_tip_wrinkles": {
+      "value": "White foods like milk, ghee, paneer, and banana should be eaten to avoid wrinkles",
+      "updated": "2026-08-15"
     }
   }
 }

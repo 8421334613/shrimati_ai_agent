@@ -23,3 +23,9 @@ config/api_keys.json
 Thumbs.db
 .vscode/
 .idea/
+
+# Generated reels and audio media
+**/memory/reels_output/
+**/memory/audio_library/
+*.part
+

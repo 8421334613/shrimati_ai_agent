@@ -318,6 +318,10 @@ def _call_tool(tool: str, parameters: dict, speak: Callable | None) -> str:
         from actions.telegram_bot import telegram_bot
         return telegram_bot(parameters=parameters, player=None) or "Done."
 
+    elif tool == "insta_reels_agent":
+        from actions.insta_reels_agent import insta_reels_agent
+        return insta_reels_agent(parameters=parameters, player=None, speak=speak) or "Done."
+
     else:
         print(f"[Executor] ⚠️ Unknown tool '{tool}' — falling back to generated_code")
         return _run_generated_code(f"Accomplish this task: {parameters}", speak=speak)

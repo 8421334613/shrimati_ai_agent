@@ -747,8 +747,17 @@ class kanixLive :
         self._is_speaking   = False
         self._speaking_lock = threading.Lock()
         self.ui.on_text_command = self._on_text_command
+        self.wake_active    = False
+        self.last_active_time = 0.0
+        self.wake_words     = [
+            "shrimati", "srimati", "shreemati", "shree", "श्रीमती",
+            "shrimat", "shrimti", "shrimaty", "hey shrimati", "ok shrimati"
+        ]
 
     def _on_text_command(self, text: str):
+        import time
+        self.wake_active = True
+        self.last_active_time = time.time()
         if self._loop and self.session:
             try:
                 asyncio.run_coroutine_threadsafe(
@@ -789,6 +798,9 @@ class kanixLive :
             self.ui.set_state("LISTENING")
 
     def speak(self, text: str):
+        import time
+        self.wake_active = True
+        self.last_active_time = time.time()
         if not self._loop or not self.session:
             return
         asyncio.run_coroutine_threadsafe(
@@ -819,7 +831,15 @@ class kanixLive :
             f"Use this to calculate exact times for reminders.\n\n"
         )
 
-        parts = [time_ctx]
+        wake_word_ctx = (
+            "[WAKE WORD & ACTIVATION RULE]\n"
+            "Your name is Shrimati (श्रीमती / Shrimati / Srimati / Shreemati / Shree).\n"
+            "You are running as a background assistant like Google Assistant or Siri.\n"
+            "CRITICAL: You MUST remain SILENT and NOT generate audio responses unless the user explicitly addresses you by name ('Shrimati', 'Hey Shrimati', 'Ok Shrimati', 'Shrimati ji', or 'Shree').\n"
+            "If background noise, laptop startup sounds, ambient voices, or unaddressed conversations occur, DO NOT respond. Stay completely silent.\n\n"
+        )
+
+        parts = [time_ctx, wake_word_ctx]
         if mem_str:
             parts.append(mem_str)
         parts.append(sys_prompt)
@@ -1067,7 +1087,8 @@ class kanixLive :
             raise
 
     async def _receive_audio(self):
-        print("[JARVIS] 👂 Recv started")
+        import time
+        print("[JARVIS] 👂 Recv started (Wake-Word Mode)")
         out_buf, in_buf = [], []
 
         try:
@@ -1075,43 +1096,62 @@ class kanixLive :
                 async for response in self.session.receive():
 
                     if response.data:
-                        self.audio_in_queue.put_nowait(response.data)
+                        now = time.time()
+                        if self.wake_active and (now - self.last_active_time < 30.0):
+                            self.audio_in_queue.put_nowait(response.data)
 
                     if response.server_content:
                         sc = response.server_content
 
                         if sc.output_transcription and sc.output_transcription.text:
-                            self.set_speaking(True)
                             txt = sc.output_transcription.text.strip()
                             if txt:
                                 out_buf.append(txt)
+                            if self.wake_active:
+                                self.set_speaking(True)
 
                         if sc.input_transcription and sc.input_transcription.text:
                             txt = sc.input_transcription.text.strip()
                             if txt:
                                 in_buf.append(txt)
+                                txt_lower = txt.lower()
+                                if any(w in txt_lower for w in self.wake_words):
+                                    self.wake_active = True
+                                    self.last_active_time = time.time()
+                                    print(f"[WAKE WORD] 🎯 Activated by speech: '{txt}'")
 
                         if sc.turn_complete:
                             self.set_speaking(False)
 
                             full_in = " ".join(in_buf).strip()
                             if full_in:
-                                self.ui.write_log(f"You: {full_in}")
+                                if any(w in full_in.lower() for w in self.wake_words):
+                                    self.wake_active = True
+                                    self.last_active_time = time.time()
+
+                                if self.wake_active:
+                                    self.ui.write_log(f"You: {full_in}")
                             in_buf = []
 
                             full_out = " ".join(out_buf).strip()
                             if full_out:
-                                self.ui.write_log(f"Jarvis: {full_out}")
+                                if self.wake_active:
+                                    self.ui.write_log(f"Shrimati: {full_out}")
                             out_buf = []
 
-                            if full_in and len(full_in) > 5:
+                            if full_in and len(full_in) > 5 and self.wake_active:
                                 threading.Thread(
                                     target=_update_memory_async,
                                     args=(full_in, full_out),
                                     daemon=True
                                 ).start()
 
+                            if time.time() - self.last_active_time > 30.0:
+                                self.wake_active = False
+
                     if response.tool_call:
+                        self.wake_active = True
+                        self.last_active_time = time.time()
                         fn_responses = []
                         for fc in response.tool_call.function_calls:
                             print(f"[JARVIS] 📞 {fc.name}")
